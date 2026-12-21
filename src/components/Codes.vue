@@ -28,7 +28,8 @@
           </button>
         </h3>
         <div :id="`codes-panel-${index}`" v-show="isOpen(subCategory)" class="flex flex-wrap py-2">
-          <div v-for="code in codes[subCategory]" class="flex">
+          <!-- 文字リストは開いたときに初めて描画する -->
+          <div v-for="code in isOpen(subCategory) ? codes[subCategory] : []" class="flex">
             <CodeLine
               :char="code"
               @mouseenter="showReading($event, subCategory, code)"
@@ -62,14 +63,14 @@ const props = defineProps<{
 
 const subCategories = computed(() => Array.from(Object.keys(props.codes)))
 
-// 閉じている中カテゴリ（初期状態はすべて開く）
-const closedSubCategories = ref<Set<string>>(new Set())
+// 開いている中カテゴリ（初期状態はすべて閉じる）
+const openSubCategories = ref<Set<string>>(new Set())
 
-const isOpen = (subCategory: string) => !closedSubCategories.value.has(subCategory)
+const isOpen = (subCategory: string) => openSubCategories.value.has(subCategory)
 
 const toggle = async (subCategory: string, event: MouseEvent) => {
   if (!isOpen(subCategory)) {
-    closedSubCategories.value.delete(subCategory)
+    openSubCategories.value.add(subCategory)
     return
   }
 
@@ -77,7 +78,7 @@ const toggle = async (subCategory: string, event: MouseEvent) => {
   const section = (event.currentTarget as HTMLElement).closest('section')!
   const scrolledPast = section.getBoundingClientRect().top < parseFloat(getComputedStyle(section).scrollMarginTop)
 
-  closedSubCategories.value.add(subCategory)
+  openSubCategories.value.delete(subCategory)
 
   if (scrolledPast) {
     await nextTick()
@@ -106,7 +107,7 @@ watch(
   () => props.category,
   () => {
     hideReading()
-    closedSubCategories.value.clear()
+    openSubCategories.value.clear()
   }
 )
 </script>
