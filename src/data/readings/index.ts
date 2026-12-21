@@ -39,6 +39,16 @@ const singleReading = (char: string): string | undefined => {
 
 const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 
+const splitCharacters = (text: string): string[] =>
+  Array.from(segmenter.segment(text), ({ segment }) => segment).filter((segment) => segment.trim())
+
+// 絵文字だけでできているかどうか
+export const isEmoji = (text: string): boolean => {
+  const chars = splitCharacters(text)
+
+  return chars.length > 0 && chars.every((char) => emojiReadings.has(stripVariation(char)))
+}
+
 // 文字の日本語の読みを返す。複数の文字を並べたものは、それぞれの読みを「+」で区切る
 export const getReading = (category: string, subCategory: string, text: string): string | undefined => {
   // ゼロ幅スペースのように trim すると空になる文字は、そのまま扱う
@@ -49,7 +59,7 @@ export const getReading = (category: string, subCategory: string, text: string):
 
   if (known) return known
 
-  const segments = Array.from(segmenter.segment(trimmed), ({ segment }) => segment).filter((segment) => segment.trim())
+  const segments = splitCharacters(trimmed)
   const readings = segments.map(singleReading)
 
   return segments.length > 1 && readings.every(Boolean) ? readings.join('+') : undefined

@@ -37,6 +37,8 @@ const onSelectCategory = ({ category }: { category: string}) => {
   else {
     codes.value = codesData
   }
+
+  window.scrollTo(0, 0)
 }
 
 onMounted(() => {

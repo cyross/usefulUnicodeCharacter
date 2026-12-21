@@ -28,8 +28,12 @@
           </button>
         </h3>
         <div :id="`codes-panel-${index}`" v-show="isOpen(subCategory)" class="flex flex-wrap py-2">
+          <div v-if="isLoading(subCategory)" role="status" class="flex w-full items-center justify-center gap-3 py-8 text-xl text-white">
+            <span class="size-8 rounded-full border-4 border-white border-t-transparent animate-spin" aria-hidden="true"></span>
+            読み込み中…
+          </div>
           <!-- 文字リストは開いたときに初めて描画する -->
-          <div v-for="code in isOpen(subCategory) ? codes[subCategory] : []" class="flex">
+          <div v-for="code in isReady(subCategory) ? codes[subCategory] : []" class="flex">
             <CodeLine
               :char="code"
               @mouseenter="showReading($event, subCategory, code)"
@@ -52,7 +56,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import CodeLine from '@/components/CodeLine.vue';
 import ReadingTooltip from '@/components/ReadingTooltip.vue';
 
-import { getReading } from '@/data/readings';
+import { getReading, isEmoji } from '@/data/readings';
+
+import { loadEmojiFont } from '@/utils/emojiFont';
 
 import { JsonDataBySubCategory } from '@/types/jsonData';
 
@@ -64,13 +70,43 @@ const props = defineProps<{
 const subCategories = computed(() => Array.from(Object.keys(props.codes)))
 
 // 開いている中カテゴリ（初期状態はすべて閉じる）
-const openSubCategories = ref<Set<string>>(new Set())
+const openSubCategories = ref<Map<string, 'loading' | 'ready'>>(new Map())
 
 const isOpen = (subCategory: string) => openSubCategories.value.has(subCategory)
+const isLoading = (subCategory: string) => openSubCategories.value.get(subCategory) === 'loading'
+const isReady = (subCategory: string) => openSubCategories.value.get(subCategory) === 'ready'
+
+// この数を超える文字リストは描画に時間がかかるため、読み込み中の表示を出す
+const heavyListSize = 150
+
+// 直前の変更が画面に表示されるまで待つ（非表示のタブでは rAF が止まるため、時間切れでも進める）
+const nextPaint = () => new Promise<void>((resolve) => {
+  requestAnimationFrame(() => setTimeout(resolve))
+  setTimeout(resolve, 100)
+})
+
+const open = async (subCategory: string) => {
+  const { category, codes } = props
+  const usesEmoji = codes[subCategory].some(isEmoji)
+
+  if (!usesEmoji && codes[subCategory].length <= heavyListSize) {
+    openSubCategories.value.set(subCategory, 'ready')
+    return
+  }
+
+  openSubCategories.value.set(subCategory, 'loading')
+  await nextTick()
+  await Promise.all([nextPaint(), usesEmoji && loadEmojiFont()])
+
+  // 待っている間に閉じたり、カテゴリを切り替えたりした場合は描画しない
+  if (props.category === category && isLoading(subCategory)) {
+    openSubCategories.value.set(subCategory, 'ready')
+  }
+}
 
 const toggle = async (subCategory: string, event: MouseEvent) => {
   if (!isOpen(subCategory)) {
-    openSubCategories.value.add(subCategory)
+    await open(subCategory)
     return
   }
 

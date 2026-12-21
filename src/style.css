@@ -1,8 +1,22 @@
 @import "tailwindcss" source("../src");
 
+/*
+ * 絵文字フォント（Noto Color Emoji / SIL OFL 1.1、public/licenses を参照）
+ * このページで使う絵文字だけを抜き出したもので、scripts/subset-emoji-font.py で作成する。
+ * Chrome・Edge・Firefox は COLRv1 版、Safari は SVG 版を使う
+ */
+@font-face {
+  font-family: "Noto Color Emoji Web";
+  font-display: block;
+  src: url("./assets/fonts/noto-color-emoji-colr.woff2") format("woff2");
+  src: url("./assets/fonts/noto-color-emoji-colr.woff2") format("woff2") tech(color-COLRv1),
+    url("./assets/fonts/noto-color-emoji-svg.woff2") format("woff2") tech(color-SVG);
+}
+
 /* Tailwind CSS v3 の既定フォントを維持する（v4 で既定値が変わったため） */
 @theme {
   --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-emoji: "Noto Color Emoji Web", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
 }
 
 /* v4 ではボタンのカーソルが既定で default になるため、v3 と同じ pointer にする */
