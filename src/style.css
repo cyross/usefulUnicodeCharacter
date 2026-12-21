@@ -1,3 +1,13 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source("../src");
+
+/* Tailwind CSS v3 の既定フォントを維持する（v4 で既定値が変わったため） */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* v4 ではボタンのカーソルが既定で default になるため、v3 と同じ pointer にする */
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
