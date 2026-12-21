@@ -29,19 +29,29 @@
         </h3>
         <div :id="`codes-panel-${index}`" v-show="isOpen(subCategory)" class="flex flex-wrap py-2">
           <div v-for="code in codes[subCategory]" class="flex">
-            <CodeLine :char="code" />
+            <CodeLine
+              :char="code"
+              @mouseenter="showReading($event, subCategory, code)"
+              @mouseleave="hideReading"
+              @focusin="showReading($event, subCategory, code)"
+              @focusout="hideReading"
+            />
           </div>
         </div>
         <div v-show="!isOpen(subCategory)" class="h-2"></div>
       </section>
     </div>
+    <ReadingTooltip v-if="hovered" :key="hovered.reading" :anchor="hovered.anchor" :reading="hovered.reading" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 import CodeLine from '@/components/CodeLine.vue';
+import ReadingTooltip from '@/components/ReadingTooltip.vue';
+
+import { getReading } from '@/data/readings';
 
 import { JsonDataBySubCategory } from '@/types/jsonData';
 
@@ -75,9 +85,27 @@ const toggle = async (subCategory: string, event: MouseEvent) => {
   }
 }
 
+// 読みを表示中の文字
+const hovered = shallowRef<{ anchor: HTMLElement, reading: string } | null>(null)
+
+const showReading = (event: Event, subCategory: string, code: string) => {
+  const reading = getReading(props.category, subCategory, code)
+
+  hovered.value = reading ? { anchor: event.currentTarget as HTMLElement, reading } : null
+}
+
+const hideReading = () => {
+  hovered.value = null
+}
+
+// 読みは画面に固定して表示するため、スクロールしたら消す
+onMounted(() => window.addEventListener('scroll', hideReading, { passive: true }))
+onBeforeUnmount(() => window.removeEventListener('scroll', hideReading))
+
 watch(
   () => props.category,
   () => {
+    hideReading()
     closedSubCategories.value.clear()
   }
 )
