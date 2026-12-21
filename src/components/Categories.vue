@@ -6,14 +6,9 @@
       </button>
     </div>
   </div>
-  <div>
-    <span>選択中のカテゴリ：{{ selectedCategory }}</span>
-  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-
 defineProps<
 {
   categories: string[]
@@ -22,13 +17,7 @@ defineProps<
 
 const emits = defineEmits(['on-click-category'])
 
-const selectedCategoryString = ref<string>('')
-
-const selectedCategory = computed(() => selectedCategoryString.value.length > 0 ? selectedCategoryString.value : 'なし')
-
 const onClickCategory = (category: string) => {
-  selectedCategoryString.value = category
-
   emits('on-click-category', { category })
 }
 </script>

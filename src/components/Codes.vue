@@ -4,30 +4,81 @@
       左側のカテゴリリストからカテゴリをクリックしてください
     </div>
     <div v-else>
-      <div v-for="subCategory in subCategories">
-        <div class="w-full text-center pt-1 pb-2 mb-2 bg-slate-300">
-          <span class="text-2xl font-bold">{{  subCategory }}</span>
-        </div>
-        <div class="flex flex-wrap mb-2">
+      <!-- 見出しの高さ(h-16)は、中カテゴリの固定位置(top-16)とスクロール位置(scroll-mt-16)に揃える -->
+      <h2 class="sticky top-0 z-20 h-16 leading-16 px-2 truncate text-center text-xl sm:text-3xl lg:text-5xl font-bold bg-slate-700 text-white">
+        {{ category }}
+      </h2>
+      <section
+        v-for="(subCategory, index) in subCategories"
+        :key="`${category}/${subCategory}`"
+        class="scroll-mt-16"
+      >
+        <h3 class="sticky top-16 z-10">
+          <button
+            type="button"
+            class="flex w-full items-center justify-center gap-1 pt-1 pb-2 px-2 bg-slate-300 text-2xl font-bold"
+            :aria-expanded="isOpen(subCategory)"
+            :aria-controls="`codes-panel-${index}`"
+            @click="toggle(subCategory, $event)"
+          >
+            <span class="material-symbols-outlined w-6 overflow-hidden" aria-hidden="true">
+              {{ isOpen(subCategory) ? 'expand_less' : 'expand_more' }}
+            </span>
+            <span>{{ subCategory }}</span>
+          </button>
+        </h3>
+        <div :id="`codes-panel-${index}`" v-show="isOpen(subCategory)" class="flex flex-wrap py-2">
           <div v-for="code in codes[subCategory]" class="flex">
             <CodeLine :char="code" />
           </div>
         </div>
-      </div>
+        <div v-show="!isOpen(subCategory)" class="h-2"></div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 import CodeLine from '@/components/CodeLine.vue';
 
 import { JsonDataBySubCategory } from '@/types/jsonData';
 
 const props = defineProps<{
+  category: string
   codes: JsonDataBySubCategory
 }>()
 
 const subCategories = computed(() => Array.from(Object.keys(props.codes)))
+
+// 閉じている中カテゴリ（初期状態はすべて開く）
+const closedSubCategories = ref<Set<string>>(new Set())
+
+const isOpen = (subCategory: string) => !closedSubCategories.value.has(subCategory)
+
+const toggle = async (subCategory: string, event: MouseEvent) => {
+  if (!isOpen(subCategory)) {
+    closedSubCategories.value.delete(subCategory)
+    return
+  }
+
+  // 見出しが固定表示中に閉じると表示位置が先の中カテゴリへ飛ぶため、閉じた見出しの位置まで戻す
+  const section = (event.currentTarget as HTMLElement).closest('section')!
+  const scrolledPast = section.getBoundingClientRect().top < parseFloat(getComputedStyle(section).scrollMarginTop)
+
+  closedSubCategories.value.add(subCategory)
+
+  if (scrolledPast) {
+    await nextTick()
+    section.scrollIntoView({ block: 'start' })
+  }
+}
+
+watch(
+  () => props.category,
+  () => {
+    closedSubCategories.value.clear()
+  }
+)
 </script>

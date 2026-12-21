@@ -5,7 +5,7 @@
         <Categories :categories="categories" @on-click-category="onSelectCategory" />
       </div>
       <div class="py-8 px-4 col-span-3 bg-slate-500">
-        <Codes :codes="codes" />
+        <Codes :category="selectedCategory" :codes="codes" />
       </div>
     </div>
   </div>
@@ -23,9 +23,12 @@ import Codes from '@/components/Codes.vue';
 
 const data = ref<JsonDataMapInterface>({})
 const categories = ref<string[]>([])
+const selectedCategory = ref<string>('')
 const codes = ref<JsonDataBySubCategory>({})
 
 const onSelectCategory = ({ category }: { category: string}) => {
+  selectedCategory.value = category
+
   const codesData = data.value[category];
 
   if (typeof codesData === 'function') {
