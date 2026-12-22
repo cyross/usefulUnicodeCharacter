@@ -31,8 +31,7 @@ const codeReading = (char: string): string | undefined => {
     if (code >= start && code < start + readings.length) return readings[code - start]
   }
 
-  // タイ文字ブロックのうち letters.ts にないものは、文字が割り当てられていない
-  return code >= 0x0E00 && code <= 0x0E7F ? '未割り当て' : undefined
+  return undefined
 }
 
 // 1文字分の読み。アクセント付きの文字は「元の文字・記号」の形にする

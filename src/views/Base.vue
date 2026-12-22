@@ -1,7 +1,7 @@
 <template>
   <div class="container">
     <div class="grid grid-cols-4">
-      <div class="py-4 px-4 bg-green-200">
+      <div class="py-4 px-2 bg-green-200">
         <Categories :categories="categories" @on-click-category="onSelectCategory" />
       </div>
       <div class="py-8 px-4 col-span-3 bg-slate-500">
