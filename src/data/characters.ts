@@ -1,3 +1,4 @@
+import { asciiArtCharacters } from '@/data/asciiArt'
 import { currencyData } from '@/data/currency'
 import { emojiData, flagData } from '@/data/emoji'
 
@@ -555,4 +556,5 @@ export const characterData = {
   "通貨単位": currencySymbols,
   "絵文字": emojiCharacters,
   "厨二系文字": chuunibyouCharacters,
+  "AA文字": asciiArtCharacters,
 } as const;

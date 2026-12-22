@@ -2,11 +2,9 @@
   <div
     ref="tooltip"
     role="tooltip"
-    class="fixed z-30 w-max max-w-[min(20rem,calc(100vw-1rem))] px-3 py-1 rounded-md bg-black text-white text-sm wrap-break-word pointer-events-none"
+    class="fixed z-30 w-max max-w-[min(20rem,calc(100vw-1rem))] px-3 py-1 rounded-md bg-black text-white text-sm whitespace-pre-line wrap-break-word pointer-events-none"
     :style="{ left: `${left}px`, top: `${top}px` }"
-  >
-    {{ reading }}
-  </div>
+  >{{ reading }}</div>
 </template>
 
 <script setup lang="ts">
