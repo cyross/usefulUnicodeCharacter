@@ -1,3 +1,4 @@
+import { asciiArtReadings } from '@/data/asciiArt'
 import { currencyData } from '@/data/currency'
 import { emojiData, flagData } from '@/data/emoji'
 
@@ -12,12 +13,13 @@ const emojiReadings = new Map(
   [emojiData, flagData].flatMap((data) => Object.values(data).flat()).map(([emoji, name]) => [stripVariation(emoji), name])
 )
 
-// カテゴリや中カテゴリによって変わる読み。通貨単位は地域ごとに持つ
+// カテゴリや中・小カテゴリによって変わる読み。通貨単位は地域ごと、AA文字は用途ごとに持つ
 const contexts: Record<string, Record<string, string>> = {
   ...contextReadings,
   ...Object.fromEntries(
     Object.entries(currencyData).map(([region, currencies]) => [`通貨単位/${region}`, Object.fromEntries(currencies)])
   ),
+  ...Object.fromEntries(Object.entries(asciiArtReadings).map(([name, readings]) => [`AA文字/${name}`, readings])),
 }
 
 const codeReading = (char: string): string | undefined => {

@@ -5,15 +5,16 @@
       <button
         type="button"
         class="flex w-full items-center justify-center gap-1 px-2 font-bold"
-        :class="small ? 'min-h-9 py-1 bg-slate-200 text-lg' : 'min-h-11 pt-1 pb-2 bg-slate-300 text-2xl'"
+        :class="small ? 'min-h-9 py-1 bg-slate-200 text-lg' : 'min-h-11 pt-1 pb-2 bg-slate-300 text-xl sm:text-2xl'"
         :aria-expanded="isOpen"
         :aria-controls="panelId"
         @click="toggle"
       >
-        <span class="material-symbols-outlined w-6 overflow-hidden" aria-hidden="true">
+        <span class="material-symbols-outlined w-6 shrink-0 overflow-hidden" aria-hidden="true">
           {{ isOpen ? 'expand_less' : 'expand_more' }}
         </span>
-        <span>{{ title }}</span>
+        <!-- 小カテゴリの見出しを重ねずに固定できるよう、小カテゴリを持つ見出しは必ず1行にする -->
+        <span :class="{ truncate: !Array.isArray(content) }">{{ title }}</span>
       </button>
     </component>
     <div :id="panelId" v-show="isOpen">
