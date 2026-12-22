@@ -17,15 +17,77 @@ const header = '// scripts/generate-data.mjs で生成したファイルのた�
 // group 2 は肌の色・髪型の部品なので含めない
 const groups = [
   [0, '顔文字・感情'], [1, '人・人体'], [3, '動物・自然'], [4, '食べ物・飲み物'], [5, '旅行・場所'],
-  [6, 'アクティビティ'], [7, '物'], [8, '記号'], [9, '旗'],
+  [6, 'アクティビティ'], [7, '物'], [8, '記号'],
 ]
-const emojis = JSON.parse(readFileSync(emojiPath, 'utf8'))
-let emojiSource = header + '// 絵文字と日本語名（emojibase-data / Unicode CLDR 由来）\nexport const emojiData: Record<string, [emoji: string, name: string][]> = {\n'
-for (const [group, name] of groups) {
-  const items = emojis.filter((e) => e.group === group).sort((a, b) => a.order - b.order)
-  emojiSource += `  ${JSON.stringify(name)}: [\n${items.map((e) => `    ${JSON.stringify([e.emoji, e.label])},\n`).join('')}  ],\n`
+
+// 旗は数が多いため地域別に分ける（国コードは ISO 3166-1、GBENG などは英国の構成国）
+const flagGroup = 9
+const flagRegions = {
+  東アジア: 'JP CN TW HK MO KR KP MN',
+  東南アジア: 'BN ID KH LA MM MY PH SG TH TL VN',
+  南アジア: 'AF BD BT IN LK MV NP PK',
+  中央アジア: 'KG KZ TJ TM UZ',
+  西アジア: 'AM AZ GE TR',
+  中東: 'AE BH IL IQ IR JO KW LB OM PS QA SA SY YE',
+  西ヨーロッパ: 'AT BE CH CQ DE FR GB GBENG GBSCT GBWLS GG IE IM JE LI LU MC NL',
+  東ヨーロッパ: 'BG BY CZ HU MD PL RO RU SK UA',
+  南ヨーロッパ: 'AD AL BA CY EA ES GI GR HR IC IT ME MK MT PT RS SI SM VA XK',
+  北欧: 'AX DK EE FI FO IS LT LV NO SE',
+  北米: 'BM CA MX PM US',
+  // カリブ海の国・地域を含む
+  中米: 'AG AI AW BB BL BQ BS BZ CR CU CW DM DO GD GP GT HN HT JM KN KY LC MF MQ MS NI PA PR SV SX TC TT VC VG VI',
+  南米: 'AR BO BR CL CO EC FK GF GY PE PY SR UY VE',
+  北アフリカ: 'DZ EG EH LY MA SD TN',
+  西アフリカ: 'AC BF BJ CI CV GH GM GN GW LR ML MR NE NG SH SL SN TA TG',
+  // インド洋の島々を含む
+  東アフリカ: 'BI DG DJ ER ET IO KE KM MG MU RE RW SC SO SS TZ UG YT',
+  中央アフリカ: 'AO CD CF CG CM GA GQ ST TD',
+  南アフリカ: 'BW LS MW MZ NA SZ ZA ZM ZW',
+  太平洋諸国: 'AS CK CP FJ FM GU KI MH MP NC NR NU PF PG PN PW SB TK TO TV UM VU WF WS',
+  オセアニア: 'AU CC CX NF NZ',
+  北極圏: 'GL SJ',
+  南極圏: 'AQ BV GS HM TF',
+  // 国際機関。国コードのない旗（チェッカーフラッグなど）も入る
+  その他: 'EU UN',
 }
-write('../src/data/emoji.ts', emojiSource + '}\n')
+const regionByCode = new Map()
+for (const [region, codes] of Object.entries(flagRegions)) {
+  for (const code of codes.split(' ')) {
+    if (regionByCode.has(code)) throw new Error(`旗の地域が重複しています: ${code}`)
+    regionByCode.set(code, region)
+  }
+}
+
+// 旗の絵文字から国コードを取り出す。国や地域の旗でなければ undefined
+const flagCode = (emoji) => {
+  const points = Array.from(emoji, (char) => char.codePointAt(0))
+  if (points.every((point) => point >= 0x1f1e6 && point <= 0x1f1ff)) {
+    return String.fromCharCode(...points.map((point) => point - 0x1f1e6 + 65))
+  }
+  const tags = points.filter((point) => point >= 0xe0061 && point <= 0xe007a)
+  return tags.length ? String.fromCharCode(...tags.map((point) => point - 0xe0061 + 65)) : undefined
+}
+const flagRegion = (emoji) => {
+  const code = flagCode(emoji)
+  const region = code ? regionByCode.get(code) : 'その他'
+  if (!region) throw new Error(`地域が決まっていない旗: ${code}`)
+  return region
+}
+const emojis = JSON.parse(readFileSync(emojiPath, 'utf8'))
+const byGroup = (group) => emojis.filter((e) => e.group === group).sort((a, b) => a.order - b.order)
+const flags = byGroup(flagGroup)
+const emojiObject = (sections) => `{\n${sections
+  .filter(([, items]) => items.length > 0)
+  .map(([name, items]) => `  ${JSON.stringify(name)}: [\n${items.map((e) => `    ${JSON.stringify([e.emoji, e.label])},\n`).join('')}  ],\n`)
+  .join('')}}\n`
+
+write('../src/data/emoji.ts', `${header}// 絵文字と日本語名（emojibase-data / Unicode CLDR 由来）
+type EmojiData = Record<string, [emoji: string, name: string][]>
+
+// 種類別の絵文字（旗を除く）
+export const emojiData: EmojiData = ${emojiObject(groups.map(([group, name]) => [name, byGroup(group)]))}
+// 地域別の旗
+export const flagData: EmojiData = ${emojiObject(Object.keys(flagRegions).map((region) => [region, flags.filter((e) => flagRegion(e.emoji) === region)]))}`)
 
 // ---- アラビア文字 ----
 const names = new Map(readFileSync(unicodePath, 'utf8').split('\n').filter(Boolean).map((line) => {

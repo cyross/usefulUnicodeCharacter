@@ -1,4 +1,5 @@
-import { emojiData } from '@/data/emoji'
+import { currencyData } from '@/data/currency'
+import { emojiData, flagData } from '@/data/emoji'
 
 import { arabicReadings } from './arabic'
 import { letterReadings, markReadings } from './letters'
@@ -8,8 +9,16 @@ import { contextReadings } from './symbols'
 const stripVariation = (text: string) => text.replace(/\uFE0F/g, '')
 
 const emojiReadings = new Map(
-  Object.values(emojiData).flat().map(([emoji, name]) => [stripVariation(emoji), name])
+  [emojiData, flagData].flatMap((data) => Object.values(data).flat()).map(([emoji, name]) => [stripVariation(emoji), name])
 )
+
+// カテゴリや中カテゴリによって変わる読み。通貨単位は地域ごとに持つ
+const contexts: Record<string, Record<string, string>> = {
+  ...contextReadings,
+  ...Object.fromEntries(
+    Object.entries(currencyData).map(([region, currencies]) => [`通貨単位/${region}`, Object.fromEntries(currencies)])
+  ),
+}
 
 const codeReading = (char: string): string | undefined => {
   if (char.length !== 1) return undefined
@@ -53,8 +62,8 @@ export const isEmoji = (text: string): boolean => {
 export const getReading = (category: string, subCategory: string, text: string): string | undefined => {
   // ゼロ幅スペースのように trim すると空になる文字は、そのまま扱う
   const trimmed = text.trim() || text
-  const known = contextReadings[`${category}/${subCategory}`]?.[trimmed]
-    ?? contextReadings[category]?.[trimmed]
+  const known = contexts[`${category}/${subCategory}`]?.[trimmed]
+    ?? contexts[category]?.[trimmed]
     ?? singleReading(trimmed)
 
   if (known) return known
