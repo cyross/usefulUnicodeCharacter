@@ -184,6 +184,8 @@ const ringedCharacters = {
   ]
 };
 
+// 範囲の途中にある、文字が割り当てられていない番号は、四角で表示されるため除く
+
 // アラビア文字
 const getArabicLetters = () => {
   return {
@@ -194,16 +196,16 @@ const getArabicLetters = () => {
     // U+08A0 to U+08FF (アラビア語補助-2)
     "アラビア語補助-2": generateLetters(0x08A0, 0x08FF),
     // U+FB50 to U+FDFF (アラビア語合成文字)
-    "アラビア語合成文字": generateLetters(0xFB50, 0xFDFF),
+    "アラビア語合成文字": [...generateLetters(0xFB50, 0xFDCF), ...generateLetters(0xFDF0, 0xFDFF)],
     // U+FE70 to U+FEFF (アラビア語合成文字-2)
-    "アラビア語合成文字-2": generateLetters(0xFE70, 0xFEFF)
+    "アラビア語合成文字-2": [...generateLetters(0xFE70, 0xFE74), ...generateLetters(0xFE76, 0xFEFC), "\uFEFF"]
   };
 }
 
 // タイ文字
 const getThaiLetters = () => {
   return {
-    "基本タイ文字": generateLetters(0x0E00, 0x0E7F),
+    "基本タイ文字": [...generateLetters(0x0E01, 0x0E3A), ...generateLetters(0x0E3F, 0x0E5B)],
   }
 }
 
